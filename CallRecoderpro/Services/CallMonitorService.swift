@@ -13,12 +13,15 @@ final class CallMonitorService: NSObject, ObservableObject {
     @Published private(set) var activeCallCount: Int = 0
     @Published private(set) var isCallActive: Bool = false
 
-    private let callObserver = CXCallObserver()
+    private var callObserver: CXCallObserver?
+    private let observerQueue = DispatchQueue(label: "com.huytranst.callrecoderpro.callobserver")
 
     private override init() {
         self.isAutoRecordEnabled = UserDefaults.standard.object(forKey: "autoRecordCalls") as? Bool ?? true
         super.init()
-        callObserver.setDelegate(self, queue: nil)
+        let observer = CXCallObserver()
+        observer.setDelegate(self, queue: observerQueue)
+        self.callObserver = observer
     }
 }
 

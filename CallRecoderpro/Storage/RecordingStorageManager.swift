@@ -29,7 +29,8 @@ final class RecordingStorageManager {
         if ensureDirectoryExists(trollStorePath) {
             return trollStorePath
         }
-        let docs = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first!
+        let docs = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
         let localPath = docs.appendingPathComponent("Recordings", isDirectory: true)
         _ = ensureDirectoryExists(localPath)
         return localPath
