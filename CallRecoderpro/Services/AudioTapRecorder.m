@@ -16,6 +16,19 @@ static const AudioQueuePropertyID kAQPropertyTap = 'qtap';
 }
 @property (nonatomic, readwrite) BOOL isRecording;
 @property (nonatomic, copy, nullable, readwrite) NSString *lastError;
+- (void)writeAudioBuffer:(AudioQueueBufferRef)inBuffer {
+    if (!_isRecording || _extAudioFile == NULL || inBuffer->mAudioDataByteSize == 0) return;
+    AudioBufferList abl;
+    abl.mNumberBuffers = 1;
+    abl.mBuffers[0].mNumberChannels = 1;
+    abl.mBuffers[0].mDataByteSize = inBuffer->mAudioDataByteSize;
+    abl.mBuffers[0].mData = inBuffer->mAudioData;
+
+    UInt32 frames = inBuffer->mAudioDataByteSize / sizeof(SInt16);
+    if (frames > 0) {
+        ExtAudioFileWrite(_extAudioFile, frames, &abl);
+    }
+}
 @end
 
 static void AudioTapInputCallback(
@@ -29,18 +42,7 @@ static void AudioTapInputCallback(
     AudioTapRecorder *recorder = (__bridge AudioTapRecorder *)inUserData;
     if (!recorder.isRecording) return;
 
-    if (inBuffer->mAudioDataByteSize > 0 && recorder->_extAudioFile != NULL) {
-        AudioBufferList abl;
-        abl.mNumberBuffers = 1;
-        abl.mBuffers[0].mNumberChannels = 1;
-        abl.mBuffers[0].mDataByteSize = inBuffer->mAudioDataByteSize;
-        abl.mBuffers[0].mData = inBuffer->mAudioData;
-
-        UInt32 frames = inBuffer->mAudioDataByteSize / sizeof(SInt16);
-        if (frames > 0) {
-            ExtAudioFileWrite(recorder->_extAudioFile, frames, &abl);
-        }
-    }
+    [recorder writeAudioBuffer:inBuffer];
 
     if (recorder.isRecording) {
         AudioQueueEnqueueBuffer(inAQ, inBuffer, 0, NULL);

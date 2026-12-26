@@ -27,6 +27,7 @@ jobs:
 
       - name: Build unsigned Release app
         run: |
+          set -o pipefail
           xcodebuild \
             -project CallRecoderpro.xcodeproj \
             -scheme CallRecoderpro \
@@ -36,7 +37,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            clean build
+            clean build 2>&1 | tee xcodebuild.log || (grep -n "error:" xcodebuild.log | head -n 40; exit 65)
 
       - name: Apply TrollStore entitlements and package IPA
         run: |
