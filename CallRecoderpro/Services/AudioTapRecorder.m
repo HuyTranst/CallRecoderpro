@@ -37,6 +37,9 @@ static void AudioTapInputCallback(
     }
 }
 
+typedef id (*InitTapDescFn)(id, SEL, id, id) __attribute__((ns_returns_retained));
+typedef id (*InitTapFn)(id, SEL, id) __attribute__((ns_returns_retained));
+
 @implementation AudioTapRecorder
 
 - (void)writeAudioBuffer:(AudioQueueBufferRef)inBuffer {
@@ -82,7 +85,7 @@ static void AudioTapInputCallback(
     id tapDesc = [tapDescClass alloc];
     SEL tapInitSel = NSSelectorFromString(@"initTapInternalWithFormat:PIDs:");
     if ([tapDesc respondsToSelector:tapInitSel]) {
-        tapDesc = ((id (*)(id, SEL, id, id))objc_msgSend)(tapDesc, tapInitSel, avFormat, @[]);
+        tapDesc = ((InitTapDescFn)objc_msgSend)(tapDesc, tapInitSel, avFormat, @[]);
     } else {
         tapDesc = nil;
     }
@@ -98,7 +101,7 @@ static void AudioTapInputCallback(
     id tap = [tapClass alloc];
     SEL initWithDescSel = NSSelectorFromString(@"initWithTapDescription:");
     if ([tap respondsToSelector:initWithDescSel]) {
-        tap = ((id (*)(id, SEL, id))objc_msgSend)(tap, initWithDescSel, tapDesc);
+        tap = ((InitTapFn)objc_msgSend)(tap, initWithDescSel, tapDesc);
     } else {
         tap = nil;
     }
