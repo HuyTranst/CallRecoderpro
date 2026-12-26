@@ -2,7 +2,7 @@ import Foundation
 import CallKit
 import AVFoundation
 
-/// Theo dõi trạng thái cuộc gọi qua CallKit & AudioSession để tự động ghi âm khi bật chế độ TrollStore Auto-Record.
+/// Theo dõi trạng thái cuộc gọi qua CallKit & TelephonyUtilities (TUCallCenter) để lấy số ĐT, nguồn Zalo/Phone và tự động ghi âm.
 @MainActor
 final class CallMonitorService: NSObject, ObservableObject {
     static let shared = CallMonitorService()
@@ -23,13 +23,25 @@ final class CallMonitorService: NSObject, ObservableObject {
         observer.setDelegate(self, queue: observerQueue)
         self.callObserver = observer
     }
+
+    private func detectCallSource(bundleId: String?) -> CallSource {
+        guard let bid = bundleId?.lowercased() else { return .phone }
+        if bid.contains("zalo") || bid.contains("zingalo") { return .zalo }
+        if bid.contains("facetime") { return .facetime }
+        if bid.contains("messenger") || bid.contains("orca") { return .messenger }
+        if bid.contains("telephony") || bid.contains("mobilephone") || bid.contains("in-call") { return .phone }
+        return .other
+    }
 }
 
 extension CallMonitorService: CXCallObserverDelegate {
     nonisolated func callObserver(_ callObserver: CXCallObserver, callChanged call: CXCall) {
         let activeCalls = callObserver.calls.filter { !$0.hasEnded }
         let isConnected = call.hasConnected && !call.hasEnded
-        let direction: CallDirection = call.isOutgoing ? .outgoing : .incoming
+        let fallbackDirection: CallDirection = call.isOutgoing ? .outgoing : .incoming
+
+        // Lấy số điện thoại & app nguồn từ TUCallCenter (nếu có quyền TrollStore)
+        let tuInfo = TelephonyCallHelper.currentActiveCall()
 
         Task { @MainActor in
             self.activeCallCount = activeCalls.count
@@ -38,10 +50,13 @@ extension CallMonitorService: CXCallObserverDelegate {
             guard self.isAutoRecordEnabled else { return }
 
             if isConnected && !AudioRecorderService.shared.isRecording {
+                let phone = tuInfo?.phoneNumber
+                let source = self.detectCallSource(bundleId: tuInfo?.providerBundleId)
+                let direction: CallDirection = (tuInfo?.isOutgoing ?? (fallbackDirection == .outgoing)) ? .outgoing : .incoming
                 AudioRecorderService.shared.startRecording(
-                    source: .phone,
+                    source: source,
                     direction: direction,
-                    phoneNumber: nil,
+                    phoneNumber: phone,
                     contactName: nil
                 )
             } else if activeCalls.isEmpty && AudioRecorderService.shared.isRecording {

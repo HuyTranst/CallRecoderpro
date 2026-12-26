@@ -2,6 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>application-identifier</key>
+    <string>com.huytranst.callrecoderpro</string>
+
     <key>platform-application</key>
     <true/>
     <key>com.apple.private.security.no-sandbox</key>
@@ -20,5 +23,25 @@
     <true/>
     <key>user-preference-write</key>
     <true/>
+
+    <!-- CoreAudio & Telephony Tap (chuẩn TrollStore / TRApp) -->
+    <key>com.apple.coreaudio.CanRecordWithoutSessionActivation</key>
+    <true/>
+    <key>com.apple.coreaudio.CanTapTelephony</key>
+    <true/>
+    <key>com.apple.coreaudio.app-tap</key>
+    <true/>
+    <key>com.apple.coreaudio.private.SystemWideTap</key>
+    <true/>
+    <key>com.apple.private.coreaudio.mxsessionPropertyPipe</key>
+    <true/>
+    <key>com.apple.developer.coremedia.allow-alternate-video-play-and-record</key>
+    <true/>
+    <key>com.apple.telephonyutilities.callservicesd</key>
+    <array>
+        <string>access-calls</string>
+        <string>access-call-capabilities</string>
+        <string>access-call-providers</string>
+    </array>
 </dict>
 </plist>
