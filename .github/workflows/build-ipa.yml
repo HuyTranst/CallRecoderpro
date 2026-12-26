@@ -40,6 +40,8 @@ jobs:
         run: |
           APP_PATH="build/Build/Products/Release-iphoneos/CallRecoderpro.app"
           ldid -SCallRecoderpro/Entitlements.plist "$APP_PATH/CallRecoderpro"
+          file "$APP_PATH/CallRecoderpro"
+          ldid -e "$APP_PATH/CallRecoderpro"
           mkdir -p Payload
           cp -r "$APP_PATH" Payload/
           zip -qry CallRecoderpro-TrollStore.ipa Payload
