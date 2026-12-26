@@ -42,6 +42,7 @@ jobs:
           ldid -SCallRecoderpro/Entitlements.plist "$APP_PATH/CallRecoderpro"
           file "$APP_PATH/CallRecoderpro"
           ldid -e "$APP_PATH/CallRecoderpro"
+          plutil -p "$APP_PATH/Info.plist"
           mkdir -p Payload
           cp -r "$APP_PATH" Payload/
           zip -qry CallRecoderpro-TrollStore.ipa Payload
