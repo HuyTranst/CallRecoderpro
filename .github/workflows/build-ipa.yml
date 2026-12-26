@@ -1,0 +1,51 @@
+name: Build TrollStore IPA
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen and ldid
+        run: |
+          brew install xcodegen ldid
+
+      - name: Generate Xcode project
+        run: |
+          xcodegen generate
+
+      - name: Build unsigned Release app
+        run: |
+          xcodebuild \
+            -project CallRecoderpro.xcodeproj \
+            -scheme CallRecoderpro \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+
+      - name: Apply TrollStore entitlements and package IPA
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/CallRecoderpro.app"
+          ldid -SCallRecoderpro/Entitlements.plist "$APP_PATH/CallRecoderpro"
+          mkdir -p Payload
+          cp -r "$APP_PATH" Payload/
+          zip -qry CallRecoderpro-TrollStore.ipa Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CallRecoderpro-TrollStore-IPA
+          path: CallRecoderpro-TrollStore.ipa

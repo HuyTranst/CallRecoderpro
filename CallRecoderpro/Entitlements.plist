@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- TrollStore Core Unsandboxed & Platform Entitlements -->
+    <key>platform-application</key>
+    <true/>
+    <key>com.apple.private.security.no-container</key>
+    <true/>
+    <key>com.apple.private.security.no-sandbox</key>
+    <true/>
+    <key>com.apple.private.skip-library-validation</key>
+    <true/>
+
+    <!-- Background & Multitasking -->
+    <key>com.apple.multitasking.unlimitedassertions</key>
+    <true/>
+    <key>com.apple.springboard.launchapplications</key>
+    <true/>
+
+    <!-- Audio & Call Recording -->
+    <key>com.apple.private.audio.record-all-processes</key>
+    <true/>
+    <key>com.apple.developer.coremedia.allow-alternate-video-play-and-record</key>
+    <true/>
+
+    <!-- TCC Permissions (Auto-grant under TrollStore) -->
+    <key>com.apple.private.tcc.allow</key>
+    <array>
+        <string>kTCCServiceMicrophone</string>
+        <string>kTCCServiceAddressBook</string>
+        <string>kTCCServiceSpeechRecognition</string>
+        <string>kTCCServiceMediaLibrary</string>
+    </array>
+</dict>
+</plist>

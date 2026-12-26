@@ -1,0 +1,38 @@
+name: CallRecoderpro
+options:
+  bundleIdPrefix: com.huytranst
+  deploymentTarget:
+    iOS: "15.0"
+  xcodeVersion: "15.0"
+
+settings:
+  base:
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGN_IDENTITY: ""
+    ENABLE_BITCODE: "NO"
+
+targets:
+  CallRecoderpro:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: CallRecoderpro
+        excludes:
+          - "**/*.plist"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.huytranst.callrecoderpro
+        PRODUCT_NAME: CallRecoderpro
+        INFOPLIST_FILE: CallRecoderpro/Info.plist
+        CODE_SIGN_ENTITLEMENTS: CallRecoderpro/Entitlements.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: CallRecoderpro/Info.plist
+    entitlements:
+      path: CallRecoderpro/Entitlements.plist
