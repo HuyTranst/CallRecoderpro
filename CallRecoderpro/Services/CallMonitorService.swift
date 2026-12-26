@@ -20,7 +20,7 @@ final class CallMonitorService: NSObject, ObservableObject {
         self.isAutoRecordEnabled = UserDefaults.standard.object(forKey: "autoRecordCalls") as? Bool ?? true
         super.init()
         let observer = CXCallObserver()
-        observer.setDelegate(self, queue: observerQueue)
+        observer.setDelegate(self, queue: .main)
         self.callObserver = observer
     }
 
@@ -40,10 +40,9 @@ extension CallMonitorService: CXCallObserverDelegate {
         let isConnected = call.hasConnected && !call.hasEnded
         let fallbackDirection: CallDirection = call.isOutgoing ? .outgoing : .incoming
 
-        // Lấy số điện thoại & app nguồn từ TUCallCenter (nếu có quyền TrollStore)
-        let tuInfo = TelephonyCallHelper.currentActiveCall()
-
         Task { @MainActor in
+            // TUCallCenter bắt buộc phải gọi trên Main Queue (dispatch_assert_queue)
+            let tuInfo = TelephonyCallHelper.currentActiveCall()
             self.activeCallCount = activeCalls.count
             self.isCallActive = !activeCalls.isEmpty
 
