@@ -31,7 +31,6 @@
     <key>UIBackgroundModes</key>
     <array>
         <string>audio</string>
-        <string>voip</string>
     </array>
     <key>NSMicrophoneUsageDescription</key>
     <string>CallRecoderpro cần quyền Micro để ghi âm cuộc gọi và ghi chú giọng nói.</string>
