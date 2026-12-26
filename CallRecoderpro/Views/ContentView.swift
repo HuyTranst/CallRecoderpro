@@ -2,6 +2,7 @@ import SwiftUI
 import LocalAuthentication
 
 struct ContentView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var viewModel = RecordingsViewModel()
     @StateObject private var recorder = AudioRecorderService.shared
     @StateObject private var player = AudioPlayerService.shared
@@ -53,6 +54,11 @@ struct ContentView: View {
         }
         .task {
             await viewModel.bootstrap()
+        }
+        .onChange(of: scenePhase) { newPhase in
+            if newPhase == .active && !viewModel.isFullScanActive {
+                Task { await viewModel.loadInitial50() }
+            }
         }
         .sheet(item: $selectedItem) { item in
             RecordingDetailSheet(item: item, viewModel: viewModel)
@@ -268,6 +274,11 @@ struct ContentView: View {
                         Spacer()
                         Text("2.0.0 (TrollStore Unsigned)")
                             .foregroundColor(.secondary)
+                    }
+                    if let err = recorder.lastError {
+                        Text("Trạng thái ghi âm: \(err)")
+                            .font(.caption)
+                            .foregroundColor(.orange)
                     }
                 }
             }

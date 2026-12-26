@@ -16,11 +16,30 @@ final class AudioRecorderService: NSObject, ObservableObject {
     private var timer: Timer?
     private var currentURL: URL?
     private var currentMeta: RecordingMetadata?
+    private var recordingStartDate: Date?
 
     var onRecordingSaved: ((RecordingItem) -> Void)?
 
     private override init() {
         super.init()
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleAudioInterruption(_:)),
+            name: AVAudioSession.interruptionNotification,
+            object: AVAudioSession.sharedInstance()
+        )
+    }
+
+    @objc private func handleAudioInterruption(_ notification: Notification) {
+        guard let userInfo = notification.userInfo,
+              let typeValue = userInfo[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: typeValue) else {
+            return
+        }
+        if type == .began && isRecording {
+            // Đóng gói và lưu file ngay khi iOS ngắt AudioSession (ví dụ khi cuộc gọi kết thúc hoặc chuyển audio)
+            stopRecording()
+        }
     }
 
     func startRecording(
@@ -30,10 +49,15 @@ final class AudioRecorderService: NSObject, ObservableObject {
         contactName: String? = nil
     ) {
         guard !isRecording else { return }
+        lastError = nil
 
         let session = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetooth, .mixWithOthers])
+            try session.setCategory(
+                .playAndRecord,
+                mode: .default,
+                options: [.defaultToSpeaker, .allowBluetooth, .mixWithOthers]
+            )
             try session.setActive(true)
         } catch {
             lastError = "Không thể cấu hình AudioSession: \(error.localizedDescription)"
@@ -55,12 +79,14 @@ final class AudioRecorderService: NSObject, ObservableObject {
             let rec = try AVAudioRecorder(url: url, settings: settings)
             rec.isMeteringEnabled = true
             rec.delegate = self
+            rec.prepareToRecord()
             guard rec.record() else {
-                lastError = "Không thể bắt đầu ghi âm."
+                lastError = "AVAudioRecorder.record() trả về false (iOS đang khóa mic cho tiến trình khác)."
                 return
             }
             self.recorder = rec
             self.currentURL = url
+            self.recordingStartDate = now
             self.currentMeta = RecordingMetadata(
                 id: UUID(),
                 createdAt: now,
@@ -82,32 +108,47 @@ final class AudioRecorderService: NSObject, ObservableObject {
     }
 
     func stopRecording() {
-        guard isRecording, let rec = recorder else { return }
-        let finalDuration = rec.currentTime
-        rec.stop()
+        guard isRecording || recorder != nil else { return }
+        let rec = recorder
+        let recorderTime = rec?.currentTime ?? 0
+        rec?.stop()
         stopMeterTimer()
         isRecording = false
         normalizedPower = 0
 
+        let elapsed = recordingStartDate.map { Date().timeIntervalSince($0) } ?? 0
+        let finalDuration = max(recorderTime, elapsed)
+        finalizeCurrentRecording(duration: finalDuration)
+    }
+
+    private func finalizeCurrentRecording(duration: TimeInterval) {
         if let url = currentURL, var meta = currentMeta {
-            meta.duration = finalDuration
-            RecordingStorageManager.shared.saveMetadata(meta, for: url)
+            let exists = FileManager.default.fileExists(atPath: url.path)
             let attrs = try? FileManager.default.attributesOfItem(atPath: url.path)
             let fileSize = (attrs?[.size] as? Int64) ?? 0
-            let item = RecordingItem(
-                id: meta.id,
-                fileURL: url,
-                metadataURL: url.deletingPathExtension().appendingPathExtension("json"),
-                monthYearFolder: RecordingStorageManager.shared.monthYearFolderName(for: meta.createdAt),
-                fileSize: fileSize,
-                metadata: meta
-            )
-            onRecordingSaved?(item)
+
+            if exists && fileSize > 0 {
+                meta.duration = duration
+                RecordingStorageManager.shared.saveMetadata(meta, for: url)
+                let item = RecordingItem(
+                    id: meta.id,
+                    fileURL: url,
+                    metadataURL: url.deletingPathExtension().appendingPathExtension("json"),
+                    monthYearFolder: RecordingStorageManager.shared.monthYearFolderName(for: meta.createdAt),
+                    fileSize: fileSize,
+                    metadata: meta
+                )
+                onRecordingSaved?(item)
+            } else {
+                try? FileManager.default.removeItem(at: url)
+                lastError = "File ghi âm rỗng (0 byte) do iOS không cấp luồng mic trong lúc gọi."
+            }
         }
 
         recorder = nil
         currentURL = nil
         currentMeta = nil
+        recordingStartDate = nil
     }
 
     private func startMeterTimer() {
@@ -131,6 +172,17 @@ final class AudioRecorderService: NSObject, ObservableObject {
 }
 
 extension AudioRecorderService: AVAudioRecorderDelegate {
+    nonisolated func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
+        Task { @MainActor in
+            guard self.isRecording else { return }
+            self.stopMeterTimer()
+            self.isRecording = false
+            self.normalizedPower = 0
+            let elapsed = self.recordingStartDate.map { Date().timeIntervalSince($0) } ?? 0
+            self.finalizeCurrentRecording(duration: max(recorder.currentTime, elapsed))
+        }
+    }
+
     nonisolated func audioRecorderEncodeErrorDidOccur(_ recorder: AVAudioRecorder, error: Error?) {
         Task { @MainActor in
             self.lastError = error?.localizedDescription ?? "Lỗi mã hóa âm thanh."
