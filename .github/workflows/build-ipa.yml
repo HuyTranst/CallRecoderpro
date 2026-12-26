@@ -15,13 +15,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install XcodeGen and ldid
+      - name: Download XcodeGen (no Homebrew)
         run: |
-          brew install xcodegen ldid
+          curl -fsSL -L "https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip" -o xcodegen.zip
+          unzip -q xcodegen.zip -d xcodegen_tool
+          chmod +x xcodegen_tool/xcodegen/bin/xcodegen
 
       - name: Generate Xcode project
         run: |
-          xcodegen generate
+          ./xcodegen_tool/xcodegen/bin/xcodegen generate
 
       - name: Build unsigned Release app
         run: |
@@ -39,9 +41,9 @@ jobs:
       - name: Apply TrollStore entitlements and package IPA
         run: |
           APP_PATH="build/Build/Products/Release-iphoneos/CallRecoderpro.app"
-          ldid -SCallRecoderpro/Entitlements.plist "$APP_PATH/CallRecoderpro"
+          codesign --force --sign - --entitlements CallRecoderpro/Entitlements.plist "$APP_PATH/CallRecoderpro"
           file "$APP_PATH/CallRecoderpro"
-          ldid -e "$APP_PATH/CallRecoderpro"
+          codesign -d --entitlements :- "$APP_PATH/CallRecoderpro"
           plutil -p "$APP_PATH/Info.plist"
           mkdir -p Payload
           cp -r "$APP_PATH" Payload/
