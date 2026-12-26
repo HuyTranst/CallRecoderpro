@@ -444,10 +444,10 @@ struct RecordingDetailSheet: View {
                 }
 
                 Section("Chi tiết file") {
-                    LabeledContent("Thư mục", value: item.monthYearFolder)
-                    LabeledContent("Thời lượng", value: item.formattedDuration)
-                    LabeledContent("Dung lượng", value: item.formattedSize)
-                    LabeledContent("Tên file", value: item.fileURL.lastPathComponent)
+                    detailRow("Thư mục", value: item.monthYearFolder)
+                    detailRow("Thời lượng", value: item.formattedDuration)
+                    detailRow("Dung lượng", value: item.formattedSize)
+                    detailRow("Tên file", value: item.fileURL.lastPathComponent)
                 }
             }
             .navigationTitle("Chi tiết bản ghi")
@@ -468,6 +468,16 @@ struct RecordingDetailSheet: View {
                     }
                 }
             }
+        }
+    }
+
+    private func detailRow(_ title: String, value: String) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Text(value)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.trailing)
         }
     }
 }
