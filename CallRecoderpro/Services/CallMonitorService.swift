@@ -48,6 +48,16 @@ extension CallMonitorService: CXCallObserverDelegate {
 
             guard self.isAutoRecordEnabled else { return }
 
+            // Nếu daemon call-monitor gốc đang chạy, để call-monitor + call-recorder ghi âm cuộc gọi chuẩn,
+            // còn app chỉ đồng bộ file từ /var/mobile/Media/TrollRecorder vào thư mục MM-yyyy khi kết thúc.
+            let daemonRunning = DaemonLauncher.ensureCallMonitorRunning()
+            if daemonRunning {
+                if activeCalls.isEmpty {
+                    RecordingStorageManager.shared.syncFromTrollRecorderDirectory()
+                }
+                return
+            }
+
             if isConnected && !AudioRecorderService.shared.isRecording {
                 let phone = tuInfo?.phoneNumber
                 let source = self.detectCallSource(bundleId: tuInfo?.providerBundleId)

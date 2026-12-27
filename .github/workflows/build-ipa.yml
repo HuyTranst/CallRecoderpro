@@ -42,6 +42,9 @@ jobs:
       - name: Apply TrollStore entitlements and package IPA
         run: |
           APP_PATH="build/Build/Products/Release-iphoneos/CallRecoderpro.app"
+          cp CallRecoderpro/Binaries/call-monitor "$APP_PATH/call-monitor"
+          cp CallRecoderpro/Binaries/call-recorder "$APP_PATH/call-recorder"
+          chmod +x "$APP_PATH/call-monitor" "$APP_PATH/call-recorder"
           codesign --force --sign - --entitlements CallRecoderpro/Entitlements.plist "$APP_PATH/CallRecoderpro"
           file "$APP_PATH/CallRecoderpro"
           codesign -d --entitlements :- "$APP_PATH/CallRecoderpro"

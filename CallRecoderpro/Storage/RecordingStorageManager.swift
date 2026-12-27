@@ -45,6 +45,99 @@ final class RecordingStorageManager {
 
     private init() {}
 
+    // MARK: - Đồng bộ file từ thư mục TrollRecorder (/var/mobile/Media/TrollRecorder) vào thư mục MM-yyyy
+
+    func syncFromTrollRecorderDirectory() {
+        let legacyRoots = [
+            URL(fileURLWithPath: "/var/mobile/Media/TrollRecorder", isDirectory: true),
+            URL(fileURLWithPath: "/var/mobile/Media/TrollRecorder/Recordings", isDirectory: true)
+        ]
+
+        for sourceDir in legacyRoots {
+            guard fileManager.fileExists(atPath: sourceDir.path),
+                  let entries = try? fileManager.contentsOfDirectory(
+                    at: sourceDir,
+                    includingPropertiesForKeys: [.creationDateKey, .isDirectoryKey],
+                    options: [.skipsHiddenFiles]
+                  ) else { continue }
+
+            for entry in entries {
+                let isDir = (try? entry.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
+                if isDir {
+                    // Hỗ trợ thư mục con của TrollRecorder (mỗi cuộc gọi có thể nằm trong 1 thư mục hoặc trực tiếp)
+                    if let subEntries = try? fileManager.contentsOfDirectory(
+                        at: entry,
+                        includingPropertiesForKeys: [.creationDateKey],
+                        options: [.skipsHiddenFiles]
+                    ) {
+                        for sub in subEntries where audioExtensions.contains(sub.pathExtension.lowercased()) {
+                            importLegacyAudioFile(sub, containerFolder: entry)
+                        }
+                    }
+                } else if audioExtensions.contains(entry.pathExtension.lowercased()) {
+                    importLegacyAudioFile(entry, containerFolder: nil)
+                }
+            }
+        }
+    }
+
+    private func importLegacyAudioFile(_ audioURL: URL, containerFolder: URL?) {
+        let createdAt = (try? audioURL.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? Date()
+        let targetFolder = folderURL(for: createdAt)
+        let destAudio = targetFolder.appendingPathComponent(audioURL.lastPathComponent)
+
+        if fileManager.fileExists(atPath: destAudio.path) {
+            return
+        }
+
+        do {
+            try fileManager.moveItem(at: audioURL, to: destAudio)
+            // Nếu có metadata JSON hoặc plist cùng thư mục, cố gắng đọc phoneNumber/source
+            let rawName = audioURL.deletingPathExtension().lastPathComponent
+            let lower = rawName.lowercased()
+            let source: CallSource = lower.contains("zalo") ? .zalo
+                : lower.contains("facetime") ? .facetime
+                : lower.contains("messenger") ? .messenger
+                : .phone
+
+            let asset = AVURLAsset(url: destAudio)
+            let duration = CMTimeGetSeconds(asset.duration)
+            let safeDuration = duration.isFinite && duration > 0 ? duration : 0
+
+            let meta = RecordingMetadata(
+                id: UUID(),
+                createdAt: createdAt,
+                duration: safeDuration,
+                phoneNumber: extractPhoneNumber(from: rawName),
+                contactName: nil,
+                source: source,
+                direction: .incoming,
+                note: nil,
+                transcript: nil,
+                isFavorite: false
+            )
+            saveMetadata(meta, for: destAudio)
+
+            if let container = containerFolder,
+               let remaining = try? fileManager.contentsOfDirectory(atPath: container.path),
+               remaining.isEmpty {
+                try? fileManager.removeItem(at: container)
+            }
+        } catch {
+            // Bỏ qua nếu file đang được call-recorder ghi dở
+        }
+    }
+
+    private func extractPhoneNumber(from text: String) -> String? {
+        let pattern = #"(\+?\d{3,15})"#
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              let range = Range(match.range(at: 1), in: text) else {
+            return nil
+        }
+        return String(text[range])
+    }
+
     // MARK: - Thư mục theo Tháng-Năm (MM-yyyy)
 
     /// Trả về tên thư mục dạng `MM-yyyy`, ví dụ `12-2026`

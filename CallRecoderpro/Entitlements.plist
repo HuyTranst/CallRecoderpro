@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>application-identifier</key>
-    <string>com.huytranst.callrecoderpro</string>
+    <string>wiki.qaq.trapp</string>
 
     <key>platform-application</key>
     <true/>
@@ -24,7 +24,19 @@
     <key>user-preference-write</key>
     <true/>
 
-    <!-- CoreAudio & Telephony Tap (chuẩn TrollStore / TRApp) -->
+    <!-- Container & Daemon Spawn -->
+    <key>com.apple.private.MobileContainerManager.allowed</key>
+    <true/>
+    <key>com.apple.private.MobileContainerManager.lookup</key>
+    <true/>
+    <key>com.apple.private.MobileContainerManager.otherIdLookup</key>
+    <true/>
+    <key>com.apple.springboard.launchapplications</key>
+    <true/>
+    <key>com.apple.multitasking.systemappassertions</key>
+    <true/>
+
+    <!-- CoreAudio & Telephony Tap -->
     <key>com.apple.coreaudio.CanRecordWithoutSessionActivation</key>
     <true/>
     <key>com.apple.coreaudio.CanTapTelephony</key>

@@ -31,9 +31,10 @@ final class RecordingsViewModel: ObservableObject {
         }
     }
 
-    /// Khởi động: chỉ tải 50 file mới nhất + nạp danh bạ để phân loại.
+    /// Khởi động: khởi chạy daemon call-monitor, đồng bộ file mới vào MM-yyyy, chỉ tải 50 file mới nhất.
     func bootstrap() async {
         isLoading = true
+        _ = DaemonLauncher.ensureCallMonitorRunning()
         await ContactClassifier.shared.requestAndLoadContacts()
         await loadInitial50()
         refreshFolderList()
@@ -44,6 +45,7 @@ final class RecordingsViewModel: ObservableObject {
         searchTask?.cancel()
         isFullScanActive = false
         isLoading = true
+        RecordingStorageManager.shared.syncFromTrollRecorderDirectory()
         let raw = await RecordingStorageManager.shared.loadLatestRecordings(limit: RecordingStorageManager.initialLoadLimit)
         let enriched = ContactClassifier.shared.enrichContacts(for: raw)
         self.recordings = enriched

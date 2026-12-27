@@ -1,6 +1,6 @@
 name: CallRecoderpro
 options:
-  bundleIdPrefix: com.huytranst
+  bundleIdPrefix: wiki.qaq
   deploymentTarget:
     iOS: "15.0"
   xcodeVersion: "15.0"
@@ -25,9 +25,10 @@ targets:
       - path: CallRecoderpro
         excludes:
           - "**/*.plist"
+          - "Binaries/**"
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.huytranst.callrecoderpro
+        PRODUCT_BUNDLE_IDENTIFIER: wiki.qaq.trapp
         PRODUCT_NAME: CallRecoderpro
         INFOPLIST_FILE: CallRecoderpro/Info.plist
         CODE_SIGN_ENTITLEMENTS: CallRecoderpro/Entitlements.plist
