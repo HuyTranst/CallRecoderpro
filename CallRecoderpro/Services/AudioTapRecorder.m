@@ -4,7 +4,7 @@
 #import <objc/message.h>
 
 #define kNumberBuffers 3
-static const AudioQueuePropertyID kAQPropertyTap = 'qtap';
+static const AudioQueuePropertyID kAQPropertyTap = 'qtob';
 
 @interface AudioTapRecorder () {
     AudioQueueRef _queue;

@@ -72,6 +72,14 @@ struct ContentView: View {
             VStack(spacing: 0) {
                 filterBar
                 statusBanner
+                if let err = recorder.lastError {
+                    Text(err)
+                        .font(.caption)
+                        .foregroundColor(.orange)
+                        .padding(.horizontal, 14)
+                        .padding(.bottom, 6)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
 
                 if viewModel.isLoading && viewModel.recordings.isEmpty {
                     Spacer()
